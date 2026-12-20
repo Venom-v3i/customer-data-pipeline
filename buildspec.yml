@@ -6,7 +6,7 @@ phases:
     commands:
       - echo "Uploading Glue script to S3"
 
-      - aws s3 cp glue/jobs/bronze_to_silver.py s3://dazn-project-silver-bucket/scripts/bronze_to_silver.py
+      - aws s3 cp bronze_to_silver.py s3://dazn-project-silver-bucket/scripts/bronze_to_silver.py s3://dazn-project-silver-bucket/scripts/bronze_to_silver.py
 
       - echo "Checking whether Glue job already exists"
 

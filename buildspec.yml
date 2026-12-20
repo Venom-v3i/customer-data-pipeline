@@ -1,0 +1,54 @@
+
+version: 0.2
+
+phases:
+  build:
+    commands:
+      - echo "Uploading Glue script to S3"
+
+      - aws s3 cp glue/jobs/bronze_to_silver.py s3://dazn-project-silver-bucket/scripts/bronze_to_silver.py
+
+      - echo "Checking whether Glue job already exists"
+
+      - |
+        if aws glue get-job --job-name customer-bronze-to-silver >/dev/null 2>&1; then
+          echo "Updating existing Glue job"
+
+          aws glue update-job \
+            --job-name customer-bronze-to-silver \
+            --job-update '{
+              "Role": "arn:aws:iam::379252872706:role/customer-glue-job-role",
+              "Command": {
+                "Name": "glueetl",
+                "ScriptLocation": "s3://dazn-project-silver-bucket/scripts/bronze_to_silver.py",
+                "PythonVersion": "3"
+              },
+              "DefaultArguments": {
+                "--BRONZE_PATH": "s3://dazn-project-bronze-bucket/",
+                "--SILVER_PATH": "s3://dazn-project-silver-bucket/customer-data/"
+              },
+              "GlueVersion": "4.0",
+              "WorkerType": "G.1X",
+              "NumberOfWorkers": 2
+            }'
+        else
+          echo "Creating new Glue job"
+
+          aws glue create-job \
+            --name customer-bronze-to-silver \
+            --role arn:aws:iam::379252872706:role/customer-glue-job-role \
+            --command '{
+              "Name": "glueetl",
+              "ScriptLocation": "s3://dazn-project-silver-bucket/scripts/bronze_to_silver.py",
+              "PythonVersion": "3"
+            }' \
+            --default-arguments '{
+              "--BRONZE_PATH": "s3://dazn-project-bronze-bucket/",
+              "--SILVER_PATH": "s3://dazn-project-silver-bucket/customer-data/"
+            }' \
+            --glue-version "4.0" \
+            --worker-type "G.1X" \
+            --number-of-workers 2
+        fi
+
+      - echo "Glue job deployment completed"
